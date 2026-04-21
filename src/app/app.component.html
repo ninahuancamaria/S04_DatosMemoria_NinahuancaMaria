@@ -1,0 +1,206 @@
+<!-- APP MASCOTAS — CRUD con directivas Angular Directivas usadas: *ngFor, *ngIf, [(ngModel)], [ngClass] -->
+
+<div class="app-wrapper">
+
+  <!-- HEADER -->
+  <header class="header">
+    <div class="header-content">
+      <div class="brand">
+        <span class="brand-icon"></span>
+        <div>
+          <h1 class="brand-title">PetManager</h1>
+          <p class="brand-sub">Sistema de gestión de mascotas</p>
+        </div>
+      </div>
+      <div class="header-stats">
+        <div class="stat-badge">
+          <span class="stat-num">{{ mascotas.length }}</span>
+          <span class="stat-label">Total</span>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!--  MENSAJE DE ÉXITO (*ngIf) -->
+  <div class="toast" *ngIf="mensajeExito">
+    {{ mensajeExito }}
+  </div>
+
+  <!--CONTENIDO PRINCIPAL  -->
+  <main class="main">
+
+    <!-- BARRA DE ACCIONES -->
+    <div class="actions-bar">
+      <div class="search-wrapper">
+        <span class="search-icon"></span>
+        <!-- ngModel: enlace bidireccional para la búsqueda -->
+        <input
+          class="search-input"
+          type="text"
+          placeholder="Buscar por nombre o especie..."
+          [(ngModel)]="busqueda"
+        />
+        <!-- *ngIf: solo muestra el botón limpiar si hay texto -->
+        <button class="clear-btn" *ngIf="busqueda" (click)="busqueda = ''">✕</button>
+      </div>
+
+      <button class="btn btn-primary" (click)="abrirFormularioNuevo()">
+        <span>＋</span> Nueva Mascota
+      </button>
+    </div>
+
+    <!-- FORMULARIO MODAL — *ngIf controla visibilidad -->
+    <div class="modal-overlay" *ngIf="mostrarFormulario" (click)="cancelar()">
+      <div class="modal" (click)="$event.stopPropagation()">
+
+        <div class="modal-header">
+          <h2 class="modal-title">
+            <!-- *ngIf: cambia el título según el modo -->
+            <span *ngIf="!modoEdicion">  Registrar Mascota</span>
+            <span *ngIf="modoEdicion"> Editar Mascota</span>
+          </h2>
+          <button class="modal-close" (click)="cancelar()">✕</button>
+        </div>
+
+        <div class="modal-body">
+
+          <!-- Campo: Nombre — [(ngModel)] enlace bidireccional -->
+          <div class="form-group">
+            <label class="form-label">Nombre <span class="req">*</span></label>
+            <input
+              class="form-input"
+              type="text"
+              placeholder="Ej: Luna, Max, Michi..."
+              [(ngModel)]="mascotaForm.nombre"
+              maxlength="50"
+            />
+            <!-- *ngIf: mensaje de validación -->
+            <span class="form-hint" *ngIf="mascotaForm.nombre.length === 50">
+              Máximo 50 caracteres alcanzado
+            </span>
+          </div>
+
+          <!-- Campo: Especie — [(ngModel)] en select -->
+          <div class="form-group">
+            <label class="form-label">Especie <span class="req">*</span></label>
+            <select class="form-input form-select" [(ngModel)]="mascotaForm.especie">
+              <option value="" disabled>— Selecciona una especie —</option>
+              <!-- *ngFor: itera el arreglo de especies disponibles -->
+              <option *ngFor="let esp of especiesDisponibles" [value]="esp">
+                {{ getEmojiEspecie(esp) }} {{ esp }}
+              </option>
+            </select>
+          </div>
+
+          <!-- Campo: Edad — [(ngModel)] bidireccional numérico -->
+          <div class="form-group">
+            <label class="form-label">Edad (años) <span class="req">*</span></label>
+            <input
+              class="form-input"
+              type="number"
+              placeholder="Ej: 3"
+              [(ngModel)]="mascotaForm.edad"
+              min="0"
+              max="100"
+            />
+          </div>
+
+          <!-- Vista previa — *ngIf: solo si hay datos suficientes -->
+          <div class="preview-card" *ngIf="mascotaForm.nombre && mascotaForm.especie">
+            <span class="preview-emoji">{{ getEmojiEspecie(mascotaForm.especie) }}</span>
+            <div>
+              <strong>{{ mascotaForm.nombre }}</strong>
+              <small>{{ mascotaForm.especie }} · {{ mascotaForm.edad || '?' }} años</small>
+            </div>
+          </div>
+
+        </div>
+
+        <div class="modal-footer">
+          <button class="btn btn-ghost" (click)="cancelar()">Cancelar</button>
+          <button
+            class="btn btn-primary"
+            (click)="guardar()"
+            [disabled]="!mascotaForm.nombre.trim() || !mascotaForm.especie || mascotaForm.edad <= 0"
+          >
+            <!-- *ngIf en spans para cambiar el texto del botón -->
+            <span *ngIf="!modoEdicion">Guardar</span>
+            <span *ngIf="modoEdicion"> Actualizar</span>
+          </button>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- TABLA DE DATOS — *ngFor itera las mascotas filtradas -->
+
+    <!-- *ngIf: tabla solo si hay resultados -->
+    <div class="table-wrapper" *ngIf="mascotasFiltradas.length > 0; else sinResultados">
+      <table class="table">
+        <thead>
+          <tr>
+            <th>#</th>
+            <th>Mascota</th>
+            <th>Especie</th>
+            <th>Edad</th>
+            <th>Acciones</th>
+          </tr>
+        </thead>
+        <tbody>
+          <!-- *ngFor: itera cada mascota y expone índice con "let i = index" -->
+          <tr *ngFor="let mascota of mascotasFiltradas; let i = index"
+              [ngClass]="{ 'row-par': i % 2 === 0 }">
+            <td class="td-id">{{ i + 1 }}</td>
+            <td class="td-nombre">
+              <span class="emoji-col">{{ getEmojiEspecie(mascota.especie) }}</span>
+              {{ mascota.nombre }}
+            </td>
+            <td>
+              <span class="badge-especie">{{ mascota.especie }}</span>
+            </td>
+            <td>
+              <span class="edad-tag">
+                {{ mascota.edad }} {{ mascota.edad === 1 ? 'año' : 'años' }}
+              </span>
+            </td>
+            <td class="td-acciones">
+              <button class="btn-accion btn-edit" (click)="editar(mascota)" title="Editar">
+                ✏️ Editar
+              </button>
+              <button class="btn-accion btn-del" (click)="eliminar(mascota.id)" title="Eliminar">
+                🗑️ Eliminar
+              </button>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+
+      <div class="table-footer">
+        Mostrando <strong>{{ mascotasFiltradas.length }}</strong>
+        de <strong>{{ mascotas.length }}</strong> mascotas registradas
+      </div>
+    </div>
+
+    <!-- *ngIf — ELSE: bloque alternativo cuando no hay resultados -->
+    <ng-template #sinResultados>
+      <div class="empty-state">
+        <span class="empty-icon">🐾</span>
+        <!-- *ngIf: distingue entre "no hay mascotas" y "sin resultados de búsqueda" -->
+        <h3 *ngIf="mascotas.length === 0">No hay mascotas registradas</h3>
+        <h3 *ngIf="mascotas.length > 0">Sin resultados para "{{ busqueda }}"</h3>
+        <p *ngIf="mascotas.length === 0">¡Registra tu primera mascota!</p>
+        <p *ngIf="mascotas.length > 0">Intenta con otro nombre o especie</p>
+        <button class="btn btn-primary" *ngIf="mascotas.length === 0" (click)="abrirFormularioNuevo()">
+           Agregar primera mascota
+        </button>
+      </div>
+    </ng-template>
+
+  </main>
+
+  <!-- ── FOOTER ───────────────────────────────────────────────────── -->
+  <footer class="footer">
+    <p>PetManager · CRUD  </p>
+  </footer>
+
+</div>
