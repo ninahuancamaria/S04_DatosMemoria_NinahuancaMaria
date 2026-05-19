@@ -1,0 +1,192 @@
+<!-- ── MODAL DETALLE ── -->
+<div class="modal-backdrop" *ngIf="ventaDetalle" (click)="cerrarDetalle()">
+  <div class="modal" (click)="$event.stopPropagation()">
+    <div class="modal-header">
+      <h2>Detalle — Venta #{{ ventaDetalle.id }}</h2>
+      <button class="btn-close" (click)="cerrarDetalle()">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="detalle-info">
+        <div class="detalle-row">
+          <span class="detalle-label">Cliente</span>
+          <span>{{ ventaDetalle.cliente.nombre }}</span>
+        </div>
+        <div class="detalle-row">
+          <span class="detalle-label">Email</span>
+          <span>{{ ventaDetalle.cliente.email }}</span>
+        </div>
+        <div class="detalle-row">
+          <span class="detalle-label">Fecha</span>
+          <span>{{ formatDate(ventaDetalle.fecha) }}</span>
+        </div>
+        <div class="detalle-row">
+          <span class="detalle-label">Estado</span>
+          <span class="estado-badge" [ngClass]="'estado-' + ventaDetalle.estado">
+            {{ ventaDetalle.estado | titlecase }}
+          </span>
+        </div>
+      </div>
+
+      <table class="detalle-table">
+        <thead>
+          <tr>
+            <th>Producto</th>
+            <th>Categoría</th>
+            <th>P. Unitario</th>
+            <th>Cant.</th>
+            <th>Subtotal</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let d of ventaDetalle.detalles">
+            <td>{{ d.producto.nombre }}</td>
+            <td><span class="cat-tag">{{ d.producto.categoria }}</span></td>
+            <td>S/ {{ d.precioUnitario | number:'1.2-2' }}</td>
+            <td>{{ d.cantidad }}</td>
+            <td><strong>S/ {{ d.subtotal | number:'1.2-2' }}</strong></td>
+          </tr>
+        </tbody>
+        <tfoot>
+          <tr>
+            <td colspan="4" class="foot-label">Total General</td>
+            <td class="foot-total">S/ {{ ventaDetalle.total | number:'1.2-2' }}</td>
+          </tr>
+        </tfoot>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- ── ENCABEZADO ── -->
+<div class="page-header">
+  <div>
+    <h1 class="page-title">Ventas</h1>
+    <p class="page-subtitle">Historial y gestión de ventas registradas</p>
+  </div>
+  <button class="btn-primary" (click)="nuevaVenta()">+ Nueva Venta</button>
+</div>
+
+<!-- ── TARJETAS KPI ── -->
+<div class="kpi-grid">
+  <div class="kpi-card">
+    <span class="kpi-icon">🧾</span>
+    <div>
+      <p class="kpi-label">Total ventas</p>
+      <p class="kpi-value">{{ ventas.length }}</p>
+    </div>
+  </div>
+  <div class="kpi-card">
+    <span class="kpi-icon">📅</span>
+    <div>
+      <p class="kpi-label">Ventas hoy</p>
+      <p class="kpi-value">{{ ventasHoy }}</p>
+    </div>
+  </div>
+  <div class="kpi-card kpi-highlight">
+    <span class="kpi-icon">💰</span>
+    <div>
+      <p class="kpi-label">Ingresos totales</p>
+      <p class="kpi-value">{{ formatCurrency(totalVentas) }}</p>
+    </div>
+  </div>
+</div>
+
+<!-- ── FILTROS ── -->
+<div class="filters-bar">
+  <div class="search-wrap">
+    <span class="search-icon">🔍</span>
+    <input
+      type="text"
+      class="search-input"
+      placeholder="Buscar por cliente, email o ID…"
+      [(ngModel)]="busqueda"
+      name="busqueda"
+      (ngModelChange)="aplicarFiltros()" />
+    <button
+      class="search-clear"
+      *ngIf="busqueda"
+      (click)="busqueda=''; aplicarFiltros()">✕</button>
+  </div>
+
+  <select class="filter-select" [(ngModel)]="filtroEstado" name="filtroEstado" (ngModelChange)="aplicarFiltros()">
+    <option value="">Todos los estados</option>
+    <option value="completada">Completada</option>
+    <option value="pendiente">Pendiente</option>
+    <option value="cancelada">Cancelada</option>
+  </select>
+</div>
+
+<!-- ── CARGANDO ── -->
+<div class="loading-state" *ngIf="cargando">
+  <div class="spinner"></div>
+  <p>Cargando ventas…</p>
+</div>
+
+<!-- ── TABLA ── -->
+<div class="table-card" *ngIf="!cargando">
+
+  <!-- Sin datos -->
+  <div class="empty-state" *ngIf="ventasFiltradas.length === 0">
+    <span class="empty-icon">📋</span>
+    <p *ngIf="ventas.length === 0">Aún no hay ventas registradas. ¡Crea la primera!</p>
+    <p *ngIf="ventas.length > 0">No se encontraron ventas con los filtros actuales.</p>
+    <button class="btn-primary" *ngIf="ventas.length === 0" (click)="nuevaVenta()">
+      + Nueva Venta
+    </button>
+  </div>
+
+  <div class="table-wrap" *ngIf="ventasFiltradas.length > 0">
+    <div class="table-info">
+      Mostrando <strong>{{ ventasFiltradas.length }}</strong> de <strong>{{ ventas.length }}</strong> ventas
+    </div>
+
+    <table class="ventas-table">
+      <thead>
+        <tr>
+          <th>#ID</th>
+          <th>Cliente</th>
+          <th class="sortable" (click)="toggleSort('fecha')">
+            Fecha {{ sortIcon('fecha') }}
+          </th>
+          <th class="sortable" (click)="toggleSort('cantidadProductos')">
+            Productos {{ sortIcon('cantidadProductos') }}
+          </th>
+          <th class="sortable" (click)="toggleSort('total')">
+            Total {{ sortIcon('total') }}
+          </th>
+          <th>Estado</th>
+          <th>Acciones</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr *ngFor="let v of ventasFiltradas; let i = index" [class.row-alt]="i % 2 !== 0">
+          <td class="col-id">#{{ v.id }}</td>
+          <td class="col-cliente">
+            <div class="cliente-info">
+              <span class="cliente-avatar">{{ v.cliente.nombre.charAt(0) }}</span>
+              <div>
+                <p class="cliente-nombre">{{ v.cliente.nombre }}</p>
+                <p class="cliente-email">{{ v.cliente.email }}</p>
+              </div>
+            </div>
+          </td>
+          <td class="col-fecha">{{ formatDate(v.fecha) }}</td>
+          <td class="col-prods">
+            <span class="prod-count">{{ v.cantidadProductos }}</span>
+          </td>
+          <td class="col-total">
+            <strong>{{ formatCurrency(v.total) }}</strong>
+          </td>
+          <td>
+            <span class="estado-badge" [ngClass]="'estado-' + v.estado">
+              {{ v.estado | titlecase }}
+            </span>
+          </td>
+          <td>
+            <button class="btn-ver" (click)="verDetalle(v)">Ver detalle</button>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</div>

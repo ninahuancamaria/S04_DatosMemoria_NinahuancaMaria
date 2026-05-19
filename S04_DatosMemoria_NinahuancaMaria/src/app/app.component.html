@@ -1,0 +1,37 @@
+<div class="app-shell">
+
+  <!-- ── SIDEBAR ── -->
+  <aside class="sidebar">
+    <div class="sidebar-brand">
+      <span class="brand-icon">🏪</span>
+      <div>
+        <p class="brand-name">VentasApp</p>
+        <p class="brand-sub">Angular 17</p>
+      </div>
+    </div>
+
+    <nav class="sidebar-nav">
+      <a routerLink="/ventas" routerLinkActive="nav-active" [routerLinkActiveOptions]="{exact:true}" class="nav-item">
+        <span class="nav-icon">🧾</span>
+        <span>Ventas</span>
+      </a>
+      <a routerLink="/ventas/nuevo" routerLinkActive="nav-active" class="nav-item">
+        <span class="nav-icon">➕</span>
+        <span>Nueva Venta</span>
+      </a>
+    </nav>
+
+    <div class="sidebar-footer">
+      <button class="theme-toggle" (click)="toggleTheme()">
+        <span>{{ darkMode ? '☀️' : '🌙' }}</span>
+        {{ darkMode ? 'Modo claro' : 'Modo oscuro' }}
+      </button>
+    </div>
+  </aside>
+
+  <!-- ── MAIN ── -->
+  <main class="main-content">
+    <router-outlet></router-outlet>
+  </main>
+
+</div>

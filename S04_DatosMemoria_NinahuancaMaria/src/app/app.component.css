@@ -1,0 +1,94 @@
+.app-shell {
+  display: flex;
+  min-height: 100vh;
+  background: var(--bg);
+}
+
+/* ── SIDEBAR ── */
+.sidebar {
+  width: 230px;
+  background: var(--surface);
+  border-right: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  flex-shrink: 0;
+  position: sticky;
+  top: 0;
+  height: 100vh;
+}
+
+.sidebar-brand {
+  display: flex;
+  align-items: center;
+  gap: .75rem;
+  padding: 1.5rem 1.25rem;
+  border-bottom: 1px solid var(--border);
+}
+.brand-icon { font-size: 1.75rem; }
+.brand-name { font-size: 1rem; font-weight: 800; color: var(--text-primary); margin: 0; }
+.brand-sub  { font-size: .7rem; color: var(--text-secondary); margin: 0; }
+
+.sidebar-nav {
+  flex: 1;
+  padding: 1rem .75rem;
+  display: flex;
+  flex-direction: column;
+  gap: .25rem;
+}
+
+.nav-item {
+  display: flex;
+  align-items: center;
+  gap: .75rem;
+  padding: .65rem .9rem;
+  border-radius: 10px;
+  font-size: .9rem;
+  font-weight: 500;
+  color: var(--text-secondary);
+  text-decoration: none;
+  transition: background .2s, color .2s;
+}
+.nav-item:hover { background: var(--border); color: var(--text-primary); }
+.nav-item.nav-active {
+  background: color-mix(in srgb, var(--accent) 12%, transparent);
+  color: var(--accent);
+  font-weight: 700;
+}
+.nav-icon { font-size: 1rem; }
+
+.sidebar-footer {
+  padding: 1rem .75rem;
+  border-top: 1px solid var(--border);
+}
+.theme-toggle {
+  display: flex;
+  align-items: center;
+  gap: .5rem;
+  width: 100%;
+  background: transparent;
+  border: 1.5px solid var(--border);
+  border-radius: 8px;
+  padding: .5rem .75rem;
+  font-size: .83rem;
+  color: var(--text-secondary);
+  cursor: pointer;
+  transition: background .2s;
+}
+.theme-toggle:hover { background: var(--border); }
+
+/* ── MAIN ── */
+.main-content {
+  flex: 1;
+  padding: 2rem 2.5rem;
+  overflow-y: auto;
+  min-height: 100vh;
+}
+
+@media (max-width: 768px) {
+  .app-shell    { flex-direction: column; }
+  .sidebar      { width: 100%; height: auto; position: static; flex-direction: row; flex-wrap: wrap; }
+  .sidebar-nav  { flex-direction: row; padding: .5rem; }
+  .sidebar-brand{ padding: 1rem; }
+  .sidebar-footer { padding: .5rem; }
+  .main-content { padding: 1.25rem; }
+}

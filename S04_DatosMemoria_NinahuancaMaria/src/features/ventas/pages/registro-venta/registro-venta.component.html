@@ -1,0 +1,237 @@
+<!-- ── TOAST ÉXITO ── -->
+<div class="toast toast-ok" *ngIf="exitoso">
+  <span class="toast-icon">✔</span>
+  <span>¡Venta registrada con éxito! Redirigiendo…</span>
+</div>
+
+<!-- ── ENCABEZADO ── -->
+<div class="page-header">
+  <div class="header-left">
+    <button class="btn-ghost" (click)="cancelar()">← Volver</button>
+    <div>
+      <h1 class="page-title">Nueva Venta</h1>
+      <p class="page-subtitle">Registra los productos y el cliente de la venta</p>
+    </div>
+  </div>
+</div>
+
+<!-- ── SPINNER CARGA ── -->
+<div class="loading-state" *ngIf="cargando">
+  <div class="spinner"></div>
+  <p>Cargando datos…</p>
+</div>
+
+<div class="form-layout" *ngIf="!cargando">
+
+  <!-- ── COLUMNA IZQUIERDA ── -->
+  <div class="form-main">
+
+    <!-- SELECCIÓN DE CLIENTE -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-icon">👤</span>
+        <h2 class="card-title">Cliente</h2>
+      </div>
+      <div class="field">
+        <label class="field-label" for="cliente">Selecciona el cliente <span class="required">*</span></label>
+        <select
+          id="cliente"
+          class="field-control"
+          [(ngModel)]="clienteIdSeleccionado"
+          name="cliente"
+          [class.field-error]="!clienteIdSeleccionado && enviando">
+          <option [ngValue]="null" disabled>— Elige un cliente —</option>
+          <option *ngFor="let c of clientes" [ngValue]="c.id">
+            {{ c.nombre }} — {{ c.email }}
+          </option>
+        </select>
+        <p class="error-msg" *ngIf="!clienteIdSeleccionado && enviando">Selecciona un cliente.</p>
+
+        <!-- Vista previa del cliente -->
+        <div class="cliente-preview" *ngIf="clienteIdSeleccionado">
+          <ng-container *ngFor="let c of clientes">
+            <ng-container *ngIf="c.id === +clienteIdSeleccionado">
+              <div class="preview-row"><span class="preview-label">Nombre:</span><span>{{ c.nombre }}</span></div>
+              <div class="preview-row"><span class="preview-label">Email:</span><span>{{ c.email }}</span></div>
+              <div class="preview-row"><span class="preview-label">Teléfono:</span><span>{{ c.telefono }}</span></div>
+              <div class="preview-row" *ngIf="c.direccion"><span class="preview-label">Dirección:</span><span>{{ c.direccion }}</span></div>
+            </ng-container>
+          </ng-container>
+        </div>
+      </div>
+    </div>
+
+    <!-- TABLA DE PRODUCTOS -->
+    <div class="card">
+      <div class="card-header">
+        <div class="header-left">
+          <span class="card-icon">🛒</span>
+          <h2 class="card-title">Productos</h2>
+          <span class="badge">{{ detalles.length }}</span>
+        </div>
+        <button class="btn-add" (click)="agregarDetalle()" type="button">+ Agregar producto</button>
+      </div>
+
+      <!-- Estado vacío -->
+      <div class="empty-state" *ngIf="detalles.length === 0">
+        <span class="empty-icon">📦</span>
+        <p>Agrega al menos un producto para continuar</p>
+      </div>
+
+      <!-- Tabla -->
+      <div class="table-wrap" *ngIf="detalles.length > 0">
+        <table class="products-table">
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>Producto</th>
+              <th>Precio Unit.</th>
+              <th>Stock</th>
+              <th>Cantidad</th>
+              <th>Subtotal</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let detalle of detalles; let i = index"
+                [class.row-error]="detalle.error">
+              <!-- N° -->
+              <td class="col-num">{{ i + 1 }}</td>
+
+              <!-- Producto -->
+              <td class="col-producto">
+                <select
+                  class="field-control"
+                  [(ngModel)]="detalle.productoId"
+                  [name]="'producto_' + i"
+                  (ngModelChange)="onProductoChange(i)"
+                  [class.field-error]="!detalle.productoId && enviando">
+                  <option [ngValue]="null" disabled>— Producto —</option>
+                  <option
+                    *ngFor="let p of productos"
+                    [ngValue]="p.id"
+                    [disabled]="productoYaSeleccionado(p.id, i) || p.stock === 0">
+                    {{ p.nombre }} {{ p.stock === 0 ? '(sin stock)' : '' }}
+                  </option>
+                </select>
+                <p class="error-msg" *ngIf="!detalle.productoId && enviando">Campo obligatorio.</p>
+                <p class="warn-dup" *ngIf="productoYaSeleccionado(detalle.productoId, i)">Producto duplicado.</p>
+              </td>
+
+              <!-- Precio -->
+              <td class="col-precio">
+                <span *ngIf="detalle.precioUnitario">S/ {{ detalle.precioUnitario | number:'1.2-2' }}</span>
+                <span class="dash" *ngIf="!detalle.precioUnitario">—</span>
+              </td>
+
+              <!-- Stock -->
+              <td class="col-stock">
+                <span
+                  class="stock-badge"
+                  [class.stock-ok]="detalle.stockDisponible !== undefined && detalle.stockDisponible > 5"
+                  [class.stock-low]="detalle.stockDisponible !== undefined && detalle.stockDisponible > 0 && detalle.stockDisponible <= 5"
+                  [class.stock-zero]="detalle.stockDisponible === 0"
+                  *ngIf="detalle.stockDisponible !== undefined">
+                  {{ detalle.stockDisponible }}
+                </span>
+                <span class="dash" *ngIf="detalle.stockDisponible === undefined">—</span>
+              </td>
+
+              <!-- Cantidad -->
+              <td class="col-cantidad">
+                <input
+                  type="number"
+                  class="field-control qty-input"
+                  [(ngModel)]="detalle.cantidad"
+                  [name]="'cantidad_' + i"
+                  min="1"
+                  [max]="detalle.stockDisponible ?? null"
+                  (ngModelChange)="onCantidadChange(i)"
+                  [disabled]="!detalle.productoId"
+                  [class.field-error]="detalle.error" />
+                <p class="error-msg" *ngIf="detalle.error">{{ detalle.error }}</p>
+              </td>
+
+              <!-- Subtotal -->
+              <td class="col-subtotal">
+                <strong *ngIf="detalle.subtotal">S/ {{ detalle.subtotal | number:'1.2-2' }}</strong>
+                <span class="dash" *ngIf="!detalle.subtotal">—</span>
+              </td>
+
+              <!-- Eliminar -->
+              <td class="col-action">
+                <button
+                  class="btn-remove"
+                  (click)="eliminarDetalle(i)"
+                  title="Eliminar fila"
+                  type="button">✕</button>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── COLUMNA DERECHA: RESUMEN ── -->
+  <aside class="form-sidebar">
+    <div class="card card-resumen">
+      <div class="card-header">
+        <span class="card-icon">🧾</span>
+        <h2 class="card-title">Resumen</h2>
+      </div>
+
+      <div class="resumen-items" *ngIf="detalles.length > 0">
+        <div class="resumen-row" *ngFor="let d of detalles; let i = index">
+          <ng-container *ngIf="d.productoId && d.subtotal">
+            <span class="resumen-nombre">{{ getNombreProducto(d.productoId) }}</span>
+            <span class="resumen-sub">{{ d.cantidad }} × S/ {{ d.precioUnitario | number:'1.2-2' }}</span>
+            <span class="resumen-total">S/ {{ d.subtotal | number:'1.2-2' }}</span>
+          </ng-container>
+        </div>
+      </div>
+
+      <div class="empty-resumen" *ngIf="detalles.length === 0 || totalGeneral === 0">
+        <p>Selecciona productos para ver el resumen</p>
+      </div>
+
+      <div class="resumen-divider"></div>
+
+      <div class="resumen-totales">
+        <div class="resumen-linea">
+          <span>Productos:</span>
+          <span>{{ detalles.length }}</span>
+        </div>
+        <div class="resumen-linea">
+          <span>Unidades:</span>
+          <span>{{ cantidadTotalProductos }}</span>
+        </div>
+        <div class="resumen-linea total-linea">
+          <span>Total:</span>
+          <span class="total-valor">S/ {{ totalGeneral | number:'1.2-2' }}</span>
+        </div>
+      </div>
+
+      <!-- Error global -->
+      <div class="alert-error" *ngIf="errorGlobal">
+        <span>⚠</span> {{ errorGlobal }}
+      </div>
+
+      <!-- Botones -->
+      <div class="resumen-actions">
+        <button
+          class="btn-primary"
+          (click)="registrarVenta()"
+          [disabled]="enviando || exitoso"
+          type="button">
+          <span *ngIf="!enviando">Registrar Venta</span>
+          <span *ngIf="enviando" class="spinner-sm"></span>
+        </button>
+        <button class="btn-secondary" (click)="cancelar()" type="button" [disabled]="enviando">
+          Cancelar
+        </button>
+      </div>
+    </div>
+  </aside>
+
+</div>
